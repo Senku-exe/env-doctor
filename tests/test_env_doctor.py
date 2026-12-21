@@ -14,7 +14,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from env_doctor.cli import main
-from env_doctor.parser import check_parity, parse_env_text
+from env_doctor.parser import check_duplicates_and_empty, check_parity, parse_env_text
 
 
 class TestParserAndParity(unittest.TestCase):
@@ -53,6 +53,13 @@ class TestParserAndParity(unittest.TestCase):
             with redirect_stderr(err):
                 self.assertEqual(main(["check", str(env_f), "--example", str(ex_f)]), 1)
             self.assertIn("MISSING_KEY", err.getvalue())
+
+    def test_duplicates_and_empty_checks(self) -> None:
+        entries, _ = parse_env_text("A=1\nA=2\nEMPTY=\n")
+        codes = [i.code for i in check_duplicates_and_empty(entries)]
+        self.assertEqual(codes, ["DUPLICATE_KEY", "EMPTY_VALUE"])
+        codes_allow = [i.code for i in check_duplicates_and_empty(entries, allow_empty=True)]
+        self.assertEqual(codes_allow, ["DUPLICATE_KEY"])
 
 
 if __name__ == "__main__":

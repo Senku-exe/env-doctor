@@ -95,3 +95,31 @@ def check_parity(
         for key in sorted(actual_keys - example_keys):
             issues.append(EnvIssue("EXTRA_KEY", f"Undocumented extra key {key!r} not in template.", key=key))
     return issues
+
+
+def check_duplicates_and_empty(entries: list[EnvEntry], *, allow_empty: bool = False) -> list[EnvIssue]:
+    """Detect duplicate keys and optionally empty values in a parsed env file."""
+    seen: dict[str, int] = {}
+    issues: list[EnvIssue] = []
+    for entry in entries:
+        if entry.key in seen:
+            issues.append(
+                EnvIssue(
+                    "DUPLICATE_KEY",
+                    f"Line {entry.line_no}: duplicate key {entry.key!r} (first defined on line {seen[entry.key]}).",
+                    line_no=entry.line_no,
+                    key=entry.key,
+                )
+            )
+        else:
+            seen[entry.key] = entry.line_no
+        if not allow_empty and entry.value == "":
+            issues.append(
+                EnvIssue(
+                    "EMPTY_VALUE",
+                    f"Line {entry.line_no}: empty value for key {entry.key!r}.",
+                    line_no=entry.line_no,
+                    key=entry.key,
+                )
+            )
+    return issues
