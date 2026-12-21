@@ -98,6 +98,21 @@ class TestParserAndParity(unittest.TestCase):
                 self.assertEqual(main(["check", str(env_f), "--example", str(ex_f), "--format", "markdown"]), 1)
             self.assertIn("### env-doctor: FAIL", out.getvalue())
 
+    def test_diff_command_never_prints_values(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            left = Path(tmp) / "a.env"
+            right = Path(tmp) / "b.env"
+            left.write_text("SHARED=s1\nOLD_KEY=super-secret-left\n", encoding="utf-8")
+            right.write_text("SHARED=s2\nNEW_KEY=super-secret-right\n", encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["diff", str(left), str(right)]), 1)
+            text = out.getvalue()
+            self.assertIn("- OLD_KEY", text)
+            self.assertIn("+ NEW_KEY", text)
+            self.assertNotIn("super-secret-left", text)
+            self.assertNotIn("super-secret-right", text)
+
 
 if __name__ == "__main__":
     unittest.main()
