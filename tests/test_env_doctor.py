@@ -135,6 +135,20 @@ class TestParserAndParity(unittest.TestCase):
             self.assertEqual(text, "DB_PASS=\nAPI_URL=\n")
             self.assertNotIn("topsecret", text)
 
+    def test_stats_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / "stats.env"
+            env_f.write_text('A="1"\nB=\nA=2\n', encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["stats", str(env_f), "--format", "json"]), 0)
+            data = json.loads(out.getvalue())
+            self.assertEqual(data["total_entries"], 3)
+            self.assertEqual(data["unique_keys"], 2)
+            self.assertEqual(data["duplicate_keys"], 1)
+            self.assertEqual(data["empty_values"], 1)
+            self.assertEqual(data["quoted_values"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
