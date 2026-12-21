@@ -124,6 +124,17 @@ class TestParserAndParity(unittest.TestCase):
                 self.assertEqual(main(["sort", str(env_f)]), 0)
             self.assertEqual(out.getvalue().strip().splitlines(), ["ALPHA=2", "ZEBRA=1"])
 
+    def test_generate_example_redacts_values(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / ".env"
+            dest = Path(tmp) / ".env.example"
+            src.write_text("DB_PASS=topsecret\nAPI_URL=https://example.com\nDB_PASS=dup\n", encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["generate-example", str(src), "--output", str(dest)]), 0)
+            text = dest.read_text(encoding="utf-8")
+            self.assertEqual(text, "DB_PASS=\nAPI_URL=\n")
+            self.assertNotIn("topsecret", text)
+
 
 if __name__ == "__main__":
     unittest.main()
