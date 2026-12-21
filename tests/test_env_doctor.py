@@ -61,6 +61,23 @@ class TestParserAndParity(unittest.TestCase):
         codes_allow = [i.code for i in check_duplicates_and_empty(entries, allow_empty=True)]
         self.assertEqual(codes_allow, ["DUPLICATE_KEY"])
 
+    def test_check_secrets_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            clean = Path(tmp) / "clean.env"
+            clean.write_text("APP_NAME=demo\nAPI_KEY=replace-me\n", encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["check-secrets", str(clean)]), 0)
+
+            leaked = Path(tmp) / "leaked.env"
+            # Construct synthetic token dynamically to avoid static secret scanner noise.
+            fake_key = "AKIA" + ("0123456789ABCDEF")
+            leaked.write_text(f"AWS_ACCESS_KEY_ID={fake_key}\n", encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(main(["check-secrets", str(leaked)]), 1)
+            self.assertIn("SECRET_AWS_ACCESS_KEY", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
