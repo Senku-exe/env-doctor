@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Sequence
 
 from .parser import check_duplicates_and_empty, check_parity, parse_env_file
@@ -35,6 +36,10 @@ def build_parser() -> argparse.ArgumentParser:
     sort_p = sub.add_parser("sort", help="Output keys sorted alphabetically or verify sort order.")
     sort_p.add_argument("env_file", help="Path to .env file.")
     sort_p.add_argument("--check", action="store_true", help="Exit 1 if file is not sorted by key.")
+
+    gen_p = sub.add_parser("generate-example", help="Generate a redacted .env.example template from a .env file.")
+    gen_p.add_argument("env_file", help="Path to source .env file.")
+    gen_p.add_argument("--output", default=None, help="Optional output path (defaults to stdout).")
     return parser
 
 
@@ -131,5 +136,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         for entry in sorted_entries:
             val = f'"{entry.value}"' if entry.quoted else entry.value
             print(f"{entry.key}={val}")
+        return 0
+
+    if args.command == "generate-example":
+        try:
+            entries, parse_issues = parse_env_file(args.env_file)
+        except FileNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if parse_issues:
+            for issue in parse_issues:
+                print(f"[{issue.code}] {issue.message}", file=sys.stderr)
+            return 1
+        seen: set[str] = set()
+        lines: list[str] = []
+        for entry in entries:
+            if entry.key not in seen:
+                seen.add(entry.key)
+                lines.append(f"{entry.key}=")
+        content = "\n".join(lines) + ("\n" if lines else "")
+        if args.output:
+            Path(args.output).write_text(content, encoding="utf-8")
+            print(f"Wrote redacted template ({len(lines)} keys) -> {args.output}")
+        else:
+            print(content, end="")
         return 0
     return 2
