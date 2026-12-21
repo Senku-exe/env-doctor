@@ -1,0 +1,47 @@
+name: "env-doctor Check"
+description: "Validate .env parity against .env.example and scan for secret patterns using env-doctor."
+author: "Senku.exe"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  env-file:
+    description: "Path to actual .env file."
+    required: true
+  example:
+    description: "Path to .env.example template."
+    required: true
+  allow-extra:
+    description: "Set to 'true' to ignore extra keys not in template."
+    required: false
+    default: "false"
+  allow-empty:
+    description: "Set to 'true' to allow empty values."
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install env-doctor
+      shell: bash
+      run: python3 -m pip install "${{ github.action_path }}"
+
+    - name: Run parity check
+      shell: bash
+      env:
+        INPUT_ENV_FILE: ${{ inputs.env-file }}
+        INPUT_EXAMPLE: ${{ inputs.example }}
+        INPUT_ALLOW_EXTRA: ${{ inputs.allow-extra }}
+        INPUT_ALLOW_EMPTY: ${{ inputs.allow-empty }}
+      run: |
+        args=(check "$INPUT_ENV_FILE" --example "$INPUT_EXAMPLE" --format markdown)
+        if [ "$INPUT_ALLOW_EXTRA" = "true" ]; then
+          args+=(--allow-extra)
+        fi
+        if [ "$INPUT_ALLOW_EMPTY" = "true" ]; then
+          args+=(--allow-empty)
+        fi
+        env-doctor "${args[@]}"
