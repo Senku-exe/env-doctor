@@ -7,6 +7,7 @@ import sys
 from typing import Sequence
 
 from .parser import check_duplicates_and_empty, check_parity, parse_env_file
+from .secrets import scan_secrets
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,6 +22,9 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--example", required=True, help="Path to .env.example template.")
     check.add_argument("--allow-extra", action="store_true", help="Ignore extra keys not in template.")
     check.add_argument("--allow-empty", action="store_true", help="Allow empty values in .env file.")
+
+    sec = sub.add_parser("check-secrets", help="Scan .env files for high-confidence secret patterns.")
+    sec.add_argument("env_files", nargs="+", help="Paths to .env files to scan.")
     return parser
 
 
@@ -44,6 +48,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"OK: {args.env_file} matches {args.example} ({len(actual)} keys).")
             return 0
         for issue in issues:
+            print(f"[{issue.code}] {issue.message}", file=sys.stderr)
+        return 1
+
+    if args.command == "check-secrets":
+        all_issues = []
+        for path in args.env_files:
+            try:
+                entries, parse_issues = parse_env_file(path)
+            except FileNotFoundError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 2
+            all_issues.extend(parse_issues + scan_secrets(entries))
+        if not all_issues:
+            print(f"OK: no secret patterns detected across {len(args.env_files)} file(s).")
+            return 0
+        for issue in all_issues:
             print(f"[{issue.code}] {issue.message}", file=sys.stderr)
         return 1
     return 2
