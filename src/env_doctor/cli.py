@@ -40,6 +40,10 @@ def build_parser() -> argparse.ArgumentParser:
     gen_p = sub.add_parser("generate-example", help="Generate a redacted .env.example template from a .env file.")
     gen_p.add_argument("env_file", help="Path to source .env file.")
     gen_p.add_argument("--output", default=None, help="Optional output path (defaults to stdout).")
+
+    stats_p = sub.add_parser("stats", help="Print key count, empty count, quoted count, and duplicate count.")
+    stats_p.add_argument("env_file", help="Path to .env file.")
+    stats_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
     return parser
 
 
@@ -160,5 +164,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Wrote redacted template ({len(lines)} keys) -> {args.output}")
         else:
             print(content, end="")
+        return 0
+
+    if args.command == "stats":
+        try:
+            entries, parse_issues = parse_env_file(args.env_file)
+        except FileNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        keys = [e.key for e in entries]
+        payload = {
+            "file": args.env_file,
+            "total_entries": len(entries),
+            "unique_keys": len(set(keys)),
+            "duplicate_keys": len(keys) - len(set(keys)),
+            "empty_values": sum(1 for e in entries if e.value == ""),
+            "quoted_values": sum(1 for e in entries if e.quoted),
+            "syntax_issues": len(parse_issues),
+        }
+        if args.format == "json":
+            print(json.dumps(payload, indent=2, sort_keys=True))
+        else:
+            for k, v in payload.items():
+                print(f"{k}: {v}")
         return 0
     return 2
