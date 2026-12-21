@@ -149,6 +149,31 @@ class TestParserAndParity(unittest.TestCase):
             self.assertEqual(data["empty_values"], 1)
             self.assertEqual(data["quoted_values"], 1)
 
+    def test_ignore_key_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / ".env"
+            ex_f = Path(tmp) / ".env.example"
+            env_f.write_text("PORT=8080\nLOCAL_DEBUG=1\n", encoding="utf-8")
+            ex_f.write_text("PORT=\nOPTIONAL_TOKEN=\n", encoding="utf-8")
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["check", str(env_f), "--example", str(ex_f)]), 1)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    main(
+                        [
+                            "check",
+                            str(env_f),
+                            "--example",
+                            str(ex_f),
+                            "--ignore-key",
+                            "LOCAL_DEBUG",
+                            "--ignore-key",
+                            "OPTIONAL_TOKEN",
+                        ]
+                    ),
+                    0,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

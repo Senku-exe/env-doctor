@@ -24,6 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--example", required=True, help="Path to .env.example template.")
     check.add_argument("--allow-extra", action="store_true", help="Ignore extra keys not in template.")
     check.add_argument("--allow-empty", action="store_true", help="Allow empty values in .env file.")
+    check.add_argument("--ignore-key", action="append", default=[], help="Ignore specific key name(s) during check.")
     check.add_argument("--format", choices=("text", "json", "markdown"), default="text", help="Output format.")
 
     sec = sub.add_parser("check-secrets", help="Scan .env files for high-confidence secret patterns.")
@@ -57,6 +58,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 2
 
+        ignored = set(args.ignore_key)
+        if ignored:
+            actual = [e for e in actual if e.key not in ignored]
+            example = [e for e in example if e.key not in ignored]
         issues = (
             actual_issues
             + example_issues
