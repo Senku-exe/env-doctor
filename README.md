@@ -15,9 +15,12 @@
 ```bash
 pip install -e .
 
-env-doctor check .env --example .env.example --format markdown
+env-doctor check .env --example .env.example --ignore-key LOCAL_DEBUG --format markdown
 env-doctor check-secrets .env.example
 env-doctor diff .env.staging .env.production
+env-doctor sort .env.example --check
+env-doctor generate-example .env --output .env.example
+env-doctor stats .env --format json
 ```
 
 ## GitHub Action Usage

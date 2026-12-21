@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "env-doctor"
-version = "0.2.0"
+version = "0.3.0"
 description = "Zero-dependency .env parser, parity checker, and secret-pattern linter for local dev and CI."
 readme = "README.md"
 license = {text = "MIT"}

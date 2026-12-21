@@ -2,6 +2,14 @@
 
 All notable changes to **env-doctor** are documented in this file.
 
+## [0.3.0] - 2026-12-21
+
+### Added
+- `env-doctor sort <file> [--check]` for canonical alphabetical key ordering.
+- `env-doctor generate-example <file> [--output PATH]` to create redacted `.env.example` templates.
+- `env-doctor stats <file> --format {text,json}` summarizing entry, duplicate, empty, and quoted counts.
+- Repeatable `--ignore-key` filter on `env-doctor check`.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added
