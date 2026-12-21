@@ -9,4 +9,4 @@ __all__ = [
     "parse_env_file",
     "parse_env_text",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
