@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "env-doctor"
+version = "0.1.0"
+description = "Zero-dependency .env parser, parity checker, and secret-pattern linter for local dev and CI."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [{name = "Subrat Sahu", email = "subratsahu195@gmail.com"}]
+keywords = ["dotenv", "env", "ci", "security", "validation", "linter"]
+
+[project.urls]
+Homepage = "https://github.com/Senku-exe/env-doctor"
+Repository = "https://github.com/Senku-exe/env-doctor"
+
+[project.scripts]
+env-doctor = "env_doctor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

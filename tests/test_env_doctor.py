@@ -1,0 +1,59 @@
+"""Unit tests for env-doctor."""
+
+from __future__ import annotations
+
+import io
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from env_doctor.cli import main
+from env_doctor.parser import check_parity, parse_env_text
+
+
+class TestParserAndParity(unittest.TestCase):
+    def test_parse_valid_and_comments(self) -> None:
+        text = '# comment\nexport API_URL="https://example.com"\nDEBUG=true\n'
+        entries, issues = parse_env_text(text)
+        self.assertEqual(issues, [])
+        self.assertEqual([(e.key, e.value, e.quoted) for e in entries], [("API_URL", "https://example.com", True), ("DEBUG", "true", False)])
+
+    def test_parse_syntax_errors(self) -> None:
+        _, issues = parse_env_text("BADLINE\n123=val\nFOO=\"unclosed\n")
+        codes = [i.code for i in issues]
+        self.assertEqual(codes, ["SYNTAX_ERROR", "INVALID_KEY", "UNCLOSED_QUOTE"])
+
+    def test_parity_check(self) -> None:
+        actual, _ = parse_env_text("A=1\nEXTRA=2\n")
+        example, _ = parse_env_text("A=\nB=\n")
+        codes = [i.code for i in check_parity(actual, example)]
+        self.assertEqual(codes, ["MISSING_KEY", "EXTRA_KEY"])
+        codes_allow = [i.code for i in check_parity(actual, example, allow_extra=True)]
+        self.assertEqual(codes_allow, ["MISSING_KEY"])
+
+    def test_cli_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / ".env"
+            ex_f = Path(tmp) / ".env.example"
+            env_f.write_text("PORT=8080\nHOST=localhost\n", encoding="utf-8")
+            ex_f.write_text("PORT=\nHOST=\n", encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["check", str(env_f), "--example", str(ex_f)]), 0)
+            self.assertIn("OK:", out.getvalue())
+
+            env_f.write_text("PORT=8080\n", encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(main(["check", str(env_f), "--example", str(ex_f)]), 1)
+            self.assertIn("MISSING_KEY", err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
