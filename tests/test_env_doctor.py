@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -77,6 +78,25 @@ class TestParserAndParity(unittest.TestCase):
             with redirect_stderr(err):
                 self.assertEqual(main(["check-secrets", str(leaked)]), 1)
             self.assertIn("SECRET_AWS_ACCESS_KEY", err.getvalue())
+
+    def test_check_json_and_markdown_output(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / ".env"
+            ex_f = Path(tmp) / ".env.example"
+            env_f.write_text("PORT=8080\n", encoding="utf-8")
+            ex_f.write_text("PORT=\nHOST=\n", encoding="utf-8")
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["check", str(env_f), "--example", str(ex_f), "--format", "json"]), 1)
+            data = json.loads(out.getvalue())
+            self.assertFalse(data["ok"])
+            self.assertEqual(data["issues"][0]["code"], "MISSING_KEY")
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["check", str(env_f), "--example", str(ex_f), "--format", "markdown"]), 1)
+            self.assertIn("### env-doctor: FAIL", out.getvalue())
 
 
 if __name__ == "__main__":
