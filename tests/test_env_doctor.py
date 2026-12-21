@@ -113,6 +113,17 @@ class TestParserAndParity(unittest.TestCase):
             self.assertNotIn("super-secret-left", text)
             self.assertNotIn("super-secret-right", text)
 
+    def test_sort_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / "unsorted.env"
+            env_f.write_text("ZEBRA=1\nALPHA=2\n", encoding="utf-8")
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["sort", str(env_f), "--check"]), 1)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["sort", str(env_f)]), 0)
+            self.assertEqual(out.getvalue().strip().splitlines(), ["ALPHA=2", "ZEBRA=1"])
+
 
 if __name__ == "__main__":
     unittest.main()

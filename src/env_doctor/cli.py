@@ -31,6 +31,10 @@ def build_parser() -> argparse.ArgumentParser:
     diff_p = sub.add_parser("diff", help="Show key-level diff between two .env files without printing values.")
     diff_p.add_argument("left", help="First .env file.")
     diff_p.add_argument("right", help="Second .env file.")
+
+    sort_p = sub.add_parser("sort", help="Output keys sorted alphabetically or verify sort order.")
+    sort_p.add_argument("env_file", help="Path to .env file.")
+    sort_p.add_argument("--check", action="store_true", help="Exit 1 if file is not sorted by key.")
     return parser
 
 
@@ -105,4 +109,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         for key in only_right:
             print(f"+ {key} (only in {args.right})")
         return 1
+
+    if args.command == "sort":
+        try:
+            entries, parse_issues = parse_env_file(args.env_file)
+        except FileNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if parse_issues:
+            for issue in parse_issues:
+                print(f"[{issue.code}] {issue.message}", file=sys.stderr)
+            return 1
+        keys = [e.key for e in entries]
+        sorted_entries = sorted(entries, key=lambda e: e.key)
+        if args.check:
+            if keys == [e.key for e in sorted_entries]:
+                print(f"OK: {args.env_file} is sorted ({len(entries)} keys).")
+                return 0
+            print(f"UNSORTED: {args.env_file} keys are not in alphabetical order.", file=sys.stderr)
+            return 1
+        for entry in sorted_entries:
+            val = f'"{entry.value}"' if entry.quoted else entry.value
+            print(f"{entry.key}={val}")
+        return 0
     return 2
