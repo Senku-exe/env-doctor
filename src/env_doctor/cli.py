@@ -66,6 +66,9 @@ def build_parser() -> argparse.ArgumentParser:
     hk_p.add_argument("env_file", help="Path to .env file.")
     hk_p.add_argument("key", help="Key name to check.")
     hk_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
+
+    cc_p = sub.add_parser("comment-count", help="Count comment lines (#...) in a .env file.")
+    cc_p.add_argument("env_file", help="Path to .env file.")
     return parser
 
 
@@ -299,4 +302,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.format == "json":
             print(json.dumps({"key": args.key, "present": found}, indent=2))
         return 0 if found else 1
+
+    if args.command == "comment-count":
+        path = Path(args.env_file)
+        if not path.exists():
+            print(f"error: {path} not found", file=sys.stderr)
+            return 2
+        count = sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip().startswith("#"))
+        print(count)
+        return 0
     return 2

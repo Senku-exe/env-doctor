@@ -243,6 +243,15 @@ class TestParserAndParity(unittest.TestCase):
                 self.assertEqual(main(["has-key", str(env_f), "API_KEY", "--format", "json"]), 0)
             self.assertTrue(json.loads(out_j.getvalue())["present"])
 
+    def test_comment_count_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / "c.env"
+            env_f.write_text("# header\nA=1\n  # note\n", encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["comment-count", str(env_f)]), 0)
+            self.assertEqual(out.getvalue().strip(), "2")
+
 
 if __name__ == "__main__":
     unittest.main()
