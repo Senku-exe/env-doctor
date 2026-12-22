@@ -228,6 +228,13 @@ class TestParserAndParity(unittest.TestCase):
                 self.assertEqual(main(["keys", str(env_f)]), 0)
             self.assertEqual(out.getvalue().strip().splitlines(), ["A", "Z"])
 
+    def test_has_key_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / "app.env"
+            env_f.write_text("API_KEY=demo\n", encoding="utf-8")
+            self.assertEqual(main(["has-key", str(env_f), "API_KEY"]), 0)
+            self.assertEqual(main(["has-key", str(env_f), "NO_SUCH_KEY"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
