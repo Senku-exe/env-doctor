@@ -60,6 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     keys_p = sub.add_parser("keys", help="List unique keys defined in a .env file.")
     keys_p.add_argument("env_file", help="Path to .env file.")
+    keys_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     hk_p = sub.add_parser("has-key", help="Exit 0 if a key is defined in a .env file, else 1.")
     hk_p.add_argument("env_file", help="Path to .env file.")
@@ -279,8 +280,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         except FileNotFoundError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        for key in sorted({e.key for e in entries}):
-            print(key)
+        keys = sorted({e.key for e in entries})
+        if args.format == "json":
+            print(json.dumps(keys, indent=2))
+        else:
+            for key in keys:
+                print(key)
         return 0
 
     if args.command == "has-key":

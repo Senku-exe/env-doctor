@@ -227,6 +227,10 @@ class TestParserAndParity(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(main(["keys", str(env_f)]), 0)
             self.assertEqual(out.getvalue().strip().splitlines(), ["A", "Z"])
+            out_j = io.StringIO()
+            with redirect_stdout(out_j):
+                self.assertEqual(main(["keys", str(env_f), "--format", "json"]), 0)
+            self.assertEqual(json.loads(out_j.getvalue()), ["A", "Z"])
 
     def test_has_key_command(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
