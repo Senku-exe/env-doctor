@@ -116,6 +116,12 @@ class TestParserAndParity(unittest.TestCase):
             self.assertIn("+ NEW_KEY", text)
             self.assertNotIn("super-secret-left", text)
             self.assertNotIn("super-secret-right", text)
+            out_j = io.StringIO()
+            with redirect_stdout(out_j):
+                self.assertEqual(main(["diff", str(left), str(right), "--format", "json"]), 1)
+            payload = json.loads(out_j.getvalue())
+            self.assertEqual(payload["only_left"], ["OLD_KEY"])
+            self.assertEqual(payload["only_right"], ["NEW_KEY"])
 
     def test_sort_command(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
