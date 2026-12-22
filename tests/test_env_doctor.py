@@ -189,6 +189,17 @@ class TestParserAndParity(unittest.TestCase):
             self.assertIn("trailing whitespace", err.getvalue())
             self.assertIn("non-uppercase key", err.getvalue())
 
+    def test_get_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / "app.env"
+            env_f.write_text('HOST="127.0.0.1"\nPORT=9000\n', encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["get", str(env_f), "HOST"]), 0)
+            self.assertEqual(out.getvalue().strip(), "127.0.0.1")
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["get", str(env_f), "MISSING"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
