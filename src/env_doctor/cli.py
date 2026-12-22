@@ -52,6 +52,9 @@ def build_parser() -> argparse.ArgumentParser:
     get_p = sub.add_parser("get", help="Look up a single key value from a .env file.")
     get_p.add_argument("env_file", help="Path to .env file.")
     get_p.add_argument("key", help="Environment variable key name.")
+
+    exp_p = sub.add_parser("export-json", help="Export a .env file as sorted JSON.")
+    exp_p.add_argument("env_file", help="Path to .env file.")
     return parser
 
 
@@ -233,5 +236,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"error: key {args.key!r} not found", file=sys.stderr)
             return 1
         print(values[args.key])
+        return 0
+
+    if args.command == "export-json":
+        try:
+            entries, parse_issues = parse_env_file(args.env_file)
+        except FileNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if parse_issues:
+            for issue in parse_issues:
+                print(f"[{issue.code}] {issue.message}", file=sys.stderr)
+            return 1
+        data = {e.key: e.value for e in entries}
+        print(json.dumps(data, indent=2, sort_keys=True))
         return 0
     return 2
