@@ -174,6 +174,21 @@ class TestParserAndParity(unittest.TestCase):
                     0,
                 )
 
+    def test_check_format_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            clean = Path(tmp) / "clean.env"
+            clean.write_text("PORT=8080\nHOST=localhost\n", encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["check-format", str(clean)]), 0)
+
+            bad = Path(tmp) / "bad.env"
+            bad.write_text("port=8080  \n", encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(main(["check-format", str(bad)]), 1)
+            self.assertIn("trailing whitespace", err.getvalue())
+            self.assertIn("non-uppercase key", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
