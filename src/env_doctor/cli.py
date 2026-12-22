@@ -34,6 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
     diff_p = sub.add_parser("diff", help="Show key-level diff between two .env files without printing values.")
     diff_p.add_argument("left", help="First .env file.")
     diff_p.add_argument("right", help="Second .env file.")
+    diff_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     sort_p = sub.add_parser("sort", help="Output keys sorted alphabetically or verify sort order.")
     sort_p.add_argument("env_file", help="Path to .env file.")
@@ -136,12 +137,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         only_left = sorted(left_keys - right_keys)
         only_right = sorted(right_keys - left_keys)
         if not only_left and not only_right:
-            print(f"OK: {args.left} and {args.right} define the exact same {len(left_keys)} key(s).")
+            if args.format == "json":
+                print(json.dumps({"match": True, "only_left": [], "only_right": []}, indent=2))
+            else:
+                print(f"OK: {args.left} and {args.right} define the exact same {len(left_keys)} key(s).")
             return 0
-        for key in only_left:
-            print(f"- {key} (only in {args.left})")
-        for key in only_right:
-            print(f"+ {key} (only in {args.right})")
+        if args.format == "json":
+            print(json.dumps({"match": False, "only_left": only_left, "only_right": only_right}, indent=2))
+        else:
+            for key in only_left:
+                print(f"- {key} (only in {args.left})")
+            for key in only_right:
+                print(f"+ {key} (only in {args.right})")
         return 1
 
     if args.command == "sort":
