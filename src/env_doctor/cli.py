@@ -45,6 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
     stats_p = sub.add_parser("stats", help="Print key count, empty count, quoted count, and duplicate count.")
     stats_p.add_argument("env_file", help="Path to .env file.")
     stats_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
+
+    fmt_p = sub.add_parser("check-format", help="Check .env formatting rules (trailing spaces, lowercase keys).")
+    fmt_p.add_argument("env_file", help="Path to .env file.")
     return parser
 
 
@@ -193,4 +196,25 @@ def main(argv: Sequence[str] | None = None) -> int:
             for k, v in payload.items():
                 print(f"{k}: {v}")
         return 0
+
+    if args.command == "check-format":
+        path = Path(args.env_file)
+        if not path.exists():
+            print(f"error: {path} not found", file=sys.stderr)
+            return 2
+        problems: list[str] = []
+        for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if line != line.rstrip(" \t"):
+                problems.append(f"Line {idx}: trailing whitespace.")
+            stripped = line.strip()
+            if stripped and not stripped.startswith("#") and "=" in stripped:
+                key = stripped.split("=", 1)[0].removeprefix("export ").strip()
+                if key != key.upper():
+                    problems.append(f"Line {idx}: non-uppercase key {key!r}.")
+        if not problems:
+            print(f"OK: {path} passed format checks.")
+            return 0
+        for msg in problems:
+            print(msg, file=sys.stderr)
+        return 1
     return 2
