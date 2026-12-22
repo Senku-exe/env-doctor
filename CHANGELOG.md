@@ -2,6 +2,12 @@
 
 All notable changes to **env-doctor** are documented in this file.
 
+## [0.5.0] - 2026-12-23
+
+### Added
+- `keys`, `has-key`, `comment-count`, and `blank-count` subcommands.
+- `--format json` on `check-secrets`, `diff`, `keys`, and `has-key`, plus `--version` flag.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added
