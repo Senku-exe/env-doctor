@@ -48,6 +48,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     fmt_p = sub.add_parser("check-format", help="Check .env formatting rules (trailing spaces, lowercase keys).")
     fmt_p.add_argument("env_file", help="Path to .env file.")
+
+    get_p = sub.add_parser("get", help="Look up a single key value from a .env file.")
+    get_p.add_argument("env_file", help="Path to .env file.")
+    get_p.add_argument("key", help="Environment variable key name.")
     return parser
 
 
@@ -217,4 +221,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         for msg in problems:
             print(msg, file=sys.stderr)
         return 1
+
+    if args.command == "get":
+        try:
+            entries, _ = parse_env_file(args.env_file)
+        except FileNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        values = {e.key: e.value for e in entries}
+        if args.key not in values:
+            print(f"error: key {args.key!r} not found", file=sys.stderr)
+            return 1
+        print(values[args.key])
+        return 0
     return 2
