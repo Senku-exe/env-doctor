@@ -259,6 +259,15 @@ class TestParserAndParity(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 0)
         self.assertIn("env-doctor", out.getvalue())
 
+    def test_blank_count_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / "b.env"
+            env_f.write_text("A=1\n\nB=2\n   \n", encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["blank-count", str(env_f)]), 0)
+            self.assertEqual(out.getvalue().strip(), "2")
+
 
 if __name__ == "__main__":
     unittest.main()
