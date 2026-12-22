@@ -238,6 +238,10 @@ class TestParserAndParity(unittest.TestCase):
             env_f.write_text("API_KEY=demo\n", encoding="utf-8")
             self.assertEqual(main(["has-key", str(env_f), "API_KEY"]), 0)
             self.assertEqual(main(["has-key", str(env_f), "NO_SUCH_KEY"]), 1)
+            out_j = io.StringIO()
+            with redirect_stdout(out_j):
+                self.assertEqual(main(["has-key", str(env_f), "API_KEY", "--format", "json"]), 0)
+            self.assertTrue(json.loads(out_j.getvalue())["present"])
 
 
 if __name__ == "__main__":

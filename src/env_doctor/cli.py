@@ -65,6 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
     hk_p = sub.add_parser("has-key", help="Exit 0 if a key is defined in a .env file, else 1.")
     hk_p.add_argument("env_file", help="Path to .env file.")
     hk_p.add_argument("key", help="Key name to check.")
+    hk_p.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
     return parser
 
 
@@ -294,5 +295,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         except FileNotFoundError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        return 0 if any(e.key == args.key for e in entries) else 1
+        found = any(e.key == args.key for e in entries)
+        if args.format == "json":
+            print(json.dumps({"key": args.key, "present": found}, indent=2))
+        return 0 if found else 1
     return 2
