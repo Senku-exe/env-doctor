@@ -7,7 +7,8 @@ name = "env-doctor"
 version = "0.3.0"
 description = "Zero-dependency .env parser, parity checker, and secret-pattern linter for local dev and CI."
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{name = "Subrat Sahu", email = "subratsahu195@gmail.com"}]
 keywords = ["dotenv", "env", "ci", "security", "validation", "linter"]
