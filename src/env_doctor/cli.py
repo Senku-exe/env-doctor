@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from . import __version__
 from .parser import check_duplicates_and_empty, check_parity, parse_env_file
 from .secrets import scan_secrets
 
@@ -17,6 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="env-doctor",
         description="Zero-dependency .env parser, parity checker, and secret-pattern linter.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     check = sub.add_parser("check", help="Check a .env file against a .env.example template.")
