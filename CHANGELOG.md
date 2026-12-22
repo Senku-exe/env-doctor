@@ -2,7 +2,15 @@
 
 All notable changes to **env-doctor** are documented in this file.
 
-## [0.3.0] - 2026-12-21
+## [0.4.0] - 2026-12-22
+
+### Added
+- `env-doctor check-format <file>` checking trailing whitespace and uppercase keys.
+- `env-doctor get <file> <key>` single-key lookup command.
+- `env-doctor export-json <file>` exporting parsed variables as sorted JSON.
+- `CONTRIBUTING.md`, `SECURITY.md`, and SPDX `pyproject.toml` metadata.
+
+## [0.3.0] - 2026-12-22
 
 ### Added
 - `env-doctor sort <file> [--check]` for canonical alphabetical key ordering.
