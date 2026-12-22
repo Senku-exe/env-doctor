@@ -55,6 +55,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     exp_p = sub.add_parser("export-json", help="Export a .env file as sorted JSON.")
     exp_p.add_argument("env_file", help="Path to .env file.")
+
+    keys_p = sub.add_parser("keys", help="List unique keys defined in a .env file.")
+    keys_p.add_argument("env_file", help="Path to .env file.")
     return parser
 
 
@@ -250,5 +253,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         data = {e.key: e.value for e in entries}
         print(json.dumps(data, indent=2, sort_keys=True))
+        return 0
+
+    if args.command == "keys":
+        try:
+            entries, _ = parse_env_file(args.env_file)
+        except FileNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        for key in sorted({e.key for e in entries}):
+            print(key)
         return 0
     return 2
