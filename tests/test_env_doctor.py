@@ -69,6 +69,10 @@ class TestParserAndParity(unittest.TestCase):
             out = io.StringIO()
             with redirect_stdout(out):
                 self.assertEqual(main(["check-secrets", str(clean)]), 0)
+            out_j = io.StringIO()
+            with redirect_stdout(out_j):
+                self.assertEqual(main(["check-secrets", str(clean), "--format", "json"]), 0)
+            self.assertTrue(json.loads(out_j.getvalue())["ok"])
 
             leaked = Path(tmp) / "leaked.env"
             # Construct synthetic token dynamically to avoid static secret scanner noise.
