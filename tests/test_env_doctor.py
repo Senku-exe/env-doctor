@@ -200,6 +200,15 @@ class TestParserAndParity(unittest.TestCase):
             with redirect_stderr(io.StringIO()):
                 self.assertEqual(main(["get", str(env_f), "MISSING"]), 1)
 
+    def test_export_json_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_f = Path(tmp) / "app.env"
+            env_f.write_text("B=two\nA=one\n", encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["export-json", str(env_f)]), 0)
+            self.assertEqual(json.loads(out.getvalue()), {"A": "one", "B": "two"})
+
 
 if __name__ == "__main__":
     unittest.main()
