@@ -29,6 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sec = sub.add_parser("check-secrets", help="Scan .env files for high-confidence secret patterns.")
     sec.add_argument("env_files", nargs="+", help="Paths to .env files to scan.")
+    sec.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     diff_p = sub.add_parser("diff", help="Show key-level diff between two .env files without printing values.")
     diff_p.add_argument("left", help="First .env file.")
@@ -111,10 +112,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 2
             all_issues.extend(parse_issues + scan_secrets(entries))
         if not all_issues:
-            print(f"OK: no secret patterns detected across {len(args.env_files)} file(s).")
+            if args.format == "json":
+                print(json.dumps({"ok": True, "issues": [], "files": len(args.env_files)}, indent=2))
+            else:
+                print(f"OK: no secret patterns detected across {len(args.env_files)} file(s).")
             return 0
-        for issue in all_issues:
-            print(f"[{issue.code}] {issue.message}", file=sys.stderr)
+        if args.format == "json":
+            print(json.dumps({"ok": False, "issues": [i.to_dict() for i in all_issues]}, indent=2))
+        else:
+            for issue in all_issues:
+                print(f"[{issue.code}] {issue.message}", file=sys.stderr)
         return 1
 
     if args.command == "diff":
