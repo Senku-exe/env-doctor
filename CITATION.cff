@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "env-doctor"
+message: "If you use env-doctor in research or benchmarks, please cite it using this metadata."
+type: software
+authors:
+  - given-names: Subrat
+    family-names: Sahu
+    email: subratsahu195@gmail.com
+    orcid: "https://orcid.org/0009-0003-4409-1389"
+repository-code: "https://github.com/Senku-exe/env-doctor"
+url: "https://senku-exe.github.io/#env-doctor"
+version: "0.5.0"
+license: MIT
